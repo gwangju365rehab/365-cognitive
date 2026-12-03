@@ -433,6 +433,23 @@
           <option value="4">4개</option>
         </select>
       </div>
+      <div class="settings-row">
+        <label for="target-side">시야 방향:</label>
+        <select id="target-side">
+          <option value="none" selected>기본 (양쪽 고르게)</option>
+          <option value="left">왼쪽 강화</option>
+          <option value="right">오른쪽 강화</option>
+        </select>
+      </div>
+      <div class="settings-row" id="side-ratio-row" style="display:none">
+        <label for="side-ratio">강화 비율:</label>
+        <select id="side-ratio">
+          <option value="0.6">60%</option>
+          <option value="0.7" selected>70%</option>
+          <option value="0.8">80%</option>
+          <option value="0.9">90%</option>
+        </select>
+      </div>
     </div>
 
     <div class="control-row">
@@ -485,6 +502,7 @@
         </tr>
       </tbody>
     </table>
+    <div id="side-result"></div>
     <div class="control-row" style="margin-top: 20px;">
       <button id="restart-btn" class="control-btn">다시 시작</button>
     </div>
@@ -498,6 +516,11 @@
     const targetCountSelect = document.getElementById('target-count');
     const targetDurationSelect = document.getElementById('target-duration');
     const targetOverlapSelect = document.getElementById('target-overlap');
+    const targetSideSelect = document.getElementById('target-side');
+    const sideRatioSelect = document.getElementById('side-ratio');
+    targetSideSelect.addEventListener('change', function () {
+      document.getElementById('side-ratio-row').style.display = this.value === 'none' ? 'none' : '';
+    });
     
     // 게임 요소
     const startBtn = document.getElementById('start-btn');
@@ -536,6 +559,29 @@
     let lastTargetTime = 0;
     let targetInterval;
     let isFullscreen = false;
+    let sidePlan = [];       // 타겟 번호별 왼쪽(L)/오른쪽(R) 배정
+    let sideMode = 'none';
+    let sideRatio = 0.7;
+    let sideStat = {};
+    function resetSideStat() {
+      sideStat = { L: { n: 0, hit: 0, miss: 0, err: 0, rt: [] }, R: { n: 0, hit: 0, miss: 0, err: 0, rt: [] } };
+    }
+    resetSideStat();
+    // 강화 방향이면 정해진 비율만큼 정확히 그쪽에 배정하고 순서는 섞음
+    function makeSidePlan(count) {
+      const plan = [];
+      if (sideMode === 'none') {
+        const half = Math.floor(count / 2);
+        for (let i = 0; i < count; i++) plan.push(i < half ? 'L' : 'R');
+        if (count % 2) plan[count - 1] = Math.random() < 0.5 ? 'L' : 'R';
+      } else {
+        const strong = sideMode === 'left' ? 'L' : 'R', weak = strong === 'L' ? 'R' : 'L';
+        const nStrong = Math.round(count * sideRatio);
+        for (let i = 0; i < count; i++) plan.push(i < nStrong ? strong : weak);
+      }
+      for (let i = plan.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = plan[i]; plan[i] = plan[j]; plan[j] = t; }
+      return plan;
+    }
     
     // 게임 시작
     startBtn.addEventListener('click', function() {
@@ -584,6 +630,7 @@
       missedTargets = 0;
       orderErrors = 0;
       reactionTimes = [];
+      resetSideStat();
     });
     
     // 게임 시작 함수
@@ -595,6 +642,10 @@
       const targetCount = parseInt(targetCountSelect.value);
       const targetDuration = parseFloat(targetDurationSelect.value);
       const targetOverlap = parseInt(targetOverlapSelect.value);
+      sideMode = targetSideSelect.value;
+      sideRatio = parseFloat(sideRatioSelect.value);
+      sidePlan = makeSidePlan(targetCount);
+      resetSideStat();
       
       // 게임 상태 초기화
       currentTargets = [];
@@ -670,6 +721,7 @@
           if (gamePaused) { setTimeout(expire, 300); return; }   // 일시정지 중에는 사라지지 않음
           target.dataset.done = '1';
           missedTargets++;
+          sideStat[target.dataset.side].miss++;
           // 놓친 번호는 건너뛰고, 아직 화면에 남은 가장 작은 번호(없으면 다음 번호)부터 다시 누르면 됨
           if (currentTargetIndex <= index) currentTargetIndex = index + 1;
           const left = Array.prototype.map.call(gameBoard.querySelectorAll('.target:not([data-done])'), t => parseInt(t.dataset.index));
@@ -698,8 +750,14 @@
         const centerMargin = 100; // 중앙 부분 여백
         let x, y;
         
+        const side = sidePlan[index - 1] || (Math.random() < 0.5 ? 'L' : 'R');
+        target.dataset.side = side;
+        sideStat[side].n++;
+        const mid = boardRect.width / 2;
         do {
-          x = margin + Math.random() * (boardRect.width - 2 * margin);
+          // 배정된 쪽 절반 안에서만 위치를 고름
+          x = side === 'L' ? margin + Math.random() * (mid - margin)
+                           : mid + Math.random() * (mid - margin);
           y = margin + Math.random() * (boardRect.height - 2 * margin);
         } while (
           Math.abs(x - boardRect.width / 2) < centerMargin && 
@@ -723,6 +781,8 @@
             reactionTimes.push((Date.now() - parseInt(this.dataset.shown)) / 1000);
             
             correctTargets++;
+            sideStat[this.dataset.side].hit++;
+            sideStat[this.dataset.side].rt.push(reactionTimes[reactionTimes.length - 1]);
             // 다음 번호: 화면에 남은 번호 중 가장 작은 것, 없으면 바로 다음 번호
             const left = Array.prototype.map.call(gameBoard.querySelectorAll('.target:not([data-done])'), t => parseInt(t.dataset.index));
             currentTargetIndex = left.length ? Math.min.apply(null, left) : clickedIndex + 1;
@@ -740,6 +800,7 @@
           } else {
             // 순서가 아닌 번호를 누름: 빨갛게 흔들고 순서 틀림으로 기록 (타겟은 그대로 남음)
             orderErrors++;
+            sideStat[this.dataset.side].err++;
             this.classList.remove('wrong'); void this.offsetWidth; this.classList.add('wrong');
             setTimeout(() => this.classList.remove('wrong'), 350);
             updateStats();
@@ -829,11 +890,44 @@
       const avgTime = reactionTimes.length > 0 ? 
         (reactionTimes.reduce((a, b) => a + b, 0) / reactionTimes.length).toFixed(2) : '0.00';
       resultAvgTimeElement.textContent = `${avgTime}초`;
+      renderSideResult();
       
       // 전체화면 종료
       exitFullscreen();
     }
     
+    // 왼쪽·오른쪽 비교 결과
+    function renderSideResult() {
+      const box = document.getElementById('side-result');
+      const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+      const row = (name, s) => {
+        const acc = s.n ? (s.hit / s.n * 100).toFixed(1) + '%' : '-';
+        const m = mean(s.rt);
+        return '<tr><td><b>' + name + '</b></td><td>' + s.n + '</td><td>' + s.hit + '</td><td>' + s.miss + '</td><td>' + s.err +
+          '</td><td>' + acc + '</td><td>' + (m === null ? '-' : m.toFixed(2) + '초') + '</td></tr>';
+      };
+      const L = sideStat.L, Rr = sideStat.R;
+      const modeTxt = sideMode === 'none' ? '기본 (양쪽 고르게)' :
+        (sideMode === 'left' ? '왼쪽' : '오른쪽') + ' 강화 ' + Math.round(sideRatio * 100) + '%';
+      let note = '';
+      if (L.n && Rr.n) {
+        const aL = L.hit / L.n * 100, aR = Rr.hit / Rr.n * 100, mL = mean(L.rt), mR = mean(Rr.rt);
+        const parts = [];
+        const dA = aL - aR;
+        if (Math.abs(dA) >= 0.05) parts.push('정확도는 ' + (dA < 0 ? '왼쪽' : '오른쪽') + '이 ' + Math.abs(dA).toFixed(1) + '%p 낮고');
+        else parts.push('정확도는 양쪽이 같고');
+        if (mL !== null && mR !== null) {
+          const dT = mL - mR;
+          parts.push(Math.abs(dT) >= 0.005 ? '반응 시간은 ' + (dT > 0 ? '왼쪽' : '오른쪽') + '이 ' + Math.abs(dT).toFixed(2) + '초 느립니다.' : '반응 시간은 양쪽이 비슷합니다.');
+        } else parts.push('한쪽은 맞힌 표적이 없어 반응 시간을 비교할 수 없습니다.');
+        note = '<div style="margin-top:10px;line-height:1.6">' + parts.join(' ') + '</div>';
+      }
+      box.innerHTML = '<h3 style="margin:22px 0 4px">왼쪽 · 오른쪽 비교</h3>' +
+        '<div style="color:#666;font-size:.92em;margin-bottom:8px">시야 방향: ' + modeTxt + '</div>' +
+        '<table style="white-space:nowrap"><thead><tr><th>구분</th><th>나온 개수</th><th>맞힌 개수</th><th>놓친 개수</th><th>순서 틀림</th><th>정확도</th><th>평균 반응 시간</th></tr></thead><tbody>' +
+        row('왼쪽', L) + row('오른쪽', Rr) + '</tbody></table>' + note;
+    }
+
     // 전체화면 요청 함수
     function requestFullscreen(element) {
       if (element.requestFullscreen) {
