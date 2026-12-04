@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>AI 치료 도구 만들기</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#0b1f4b,#070f26);--panel:light-dark(#ffffff,#11204a);--ink:light-dark(#0b1f4b,#e8ecf7);--soft:light-dark(#4a5878,#a9b4d0);--line:light-dark(#dfe4ef,#243463);--acc:#e0115f;--on:#ffffff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow:hidden;word-break:keep-all;overflow-wrap:break-word}
+body.locked .deck,body.locked .nav{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* 비밀번호 화면 */
+.gate{position:fixed;inset:0;display:none;place-items:center;padding:20px;z-index:10}
+body.locked .gate{display:grid}
+.gate form{background:var(--panel);border-radius:18px;padding:30px 28px;width:min(100%,360px);display:flex;flex-direction:column;gap:14px;text-align:center}
+.gate h1{margin:0;font-size:22px}
+.gate p{margin:0;color:var(--soft);font-size:15px}
+.gate input{font:inherit;font-size:22px;text-align:center;letter-spacing:.3em;padding:12px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink)}
+.gate input:focus{outline:none;border-color:var(--acc)}
+.gate button{min-height:48px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.gate .err{color:var(--acc);font-weight:700;min-height:1.4em}
+</style>
+</head>
+<body class="locked">
+<div class="gate">
+<form id="gateForm" autocomplete="off">
+<h1>AI 치료 도구 만들기</h1>
+<p>작업치료 스터디 발표 자료입니다. 비밀번호를 입력하세요.</p>
+<input id="pw" type="password" inputmode="numeric" maxlength="8" aria-label="비밀번호" autofocus>
+<button type="submit">들어가기</button>
+<p class="err" id="err" aria-live="polite"></p>
+</form>
+</div>
+<style>
+.deck{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none}
+.deck::-webkit-scrollbar{display:none}
+.s{flex:0 0 100%;height:100%;scroll-snap-align:start;padding:clamp(20px,4vw,56px) max(5vw,16px) 96px;display:flex;flex-direction:column;overflow-y:auto}
+.s h2{color:var(--on);font:800 clamp(28px,4.4vw,46px)/1.15 "Noto Sans KR",sans-serif;margin:0 0 8px;text-wrap:balance}
+.s .sub{color:#c6cfe6;margin:0 0 24px;font-size:17px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));flex:1;align-content:start;max-width:1240px;width:100%}
+.card{background:var(--panel);border-radius:14px;padding:22px 24px}
+.card h3{margin:0 0 8px;font-size:21px;line-height:1.3}
+.card p{margin:0;color:var(--soft)}
+.card ul{margin:0;padding-left:1.1em}
+.card li{margin:6px 0}
+.card li::marker{color:var(--acc)}
+.tag{display:inline-block;background:var(--acc);color:#fff;font-size:13px;font-weight:700;border-radius:99px;padding:2px 10px;margin-bottom:10px}
+</style>
+<main class="deck" id="deck">
+
+<section class="s" id="intro" style="justify-content:center">
+<style>
+.hero{max-width:1240px;display:grid;gap:32px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center}
+.hero h1{color:var(--on);font:800 clamp(34px,6vw,58px)/1.1 "Noto Sans KR",sans-serif;margin:0 0 16px;text-wrap:balance}
+.hero p{color:#c6cfe6;font-size:19px;margin:0}
+.hero .kick{display:inline-block;color:#fff;background:rgba(255,255,255,.12);border-radius:99px;padding:4px 14px;font-size:15px;font-weight:700;margin:0 0 18px}
+.hero .hl{color:#ff5c97}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.chips span{border:1px solid rgba(255,255,255,.3);color:#e8ecf7;border-radius:99px;padding:5px 14px;font-size:14px}
+.hero .tap{transform-origin:232px 212px;animation:tap 2.4s ease-out infinite}
+@keyframes tap{0%{opacity:.9;transform:scale(.4)}70%,100%{opacity:0;transform:scale(1.8)}}
+.hero svg{width:100%;height:auto;max-height:52vh}
+@media(max-width:700px){.hero{grid-template-columns:1fr}.hero svg{max-height:34vh}}
+</style>
+<div class="hero">
+<div>
+<p class="kick">작업치료 스터디</p>
+<h1>일상의 작업을 돕는<br><span class="hl">AI 치료 도구</span> 만들기</h1>
+<p>환자의 하루를 가장 잘 아는 치료사가, 직접 기획하고 만듭니다</p>
+<div class="chips"><span>목적과 근거</span><span>역할 구성</span><span>UI와 기능</span><span>안전과 테스트</span></div>
+</div>
+<svg viewBox="0 0 400 340" aria-hidden="true">
+<defs>
+<radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#2a4f9e"/><stop offset="1" stop-color="#13306b"/></radialGradient>
+<filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#020818" flood-opacity=".45"/></filter>
+</defs>
+<circle cx="200" cy="172" r="150" fill="url(#glow)"/>
+<circle cx="200" cy="172" r="150" fill="none" stroke="#ffffff" stroke-opacity=".25" stroke-dasharray="3 9" stroke-width="2"/>
+<g stroke="#ff5c97" stroke-opacity=".55" stroke-width="2" stroke-dasharray="4 6" fill="none">
+<path d="M92 100 Q120 120 140 140"/><path d="M80 214 Q110 210 130 200"/><path d="M318 96 Q290 110 270 130"/><path d="M200 54 L200 92"/>
+</g>
+<g filter="url(#sh)">
+<rect x="130" y="96" width="140" height="172" rx="18" fill="#ffffff"/>
+<rect x="142" y="110" width="116" height="144" rx="10" fill="#eef2fb"/>
+</g>
+<rect x="152" y="122" width="96" height="28" rx="8" fill="#ffffff"/>
+<circle cx="166" cy="136" r="8" fill="#e0115f"/><path d="M162 136l3 3 6-6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="180" y="132" width="54" height="8" rx="4" fill="#c9d2e6"/>
+<rect x="152" y="156" width="96" height="28" rx="8" fill="#ffffff"/>
+<circle cx="166" cy="170" r="8" fill="#e0115f"/><path d="M162 170l3 3 6-6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="180" y="166" width="44" height="8" rx="4" fill="#c9d2e6"/>
+<rect x="152" y="190" width="96" height="28" rx="8" fill="#ffffff" stroke="#e0115f" stroke-width="2"/>
+<circle cx="166" cy="204" r="7" fill="none" stroke="#9aa6c2" stroke-width="2"/>
+<rect x="180" y="200" width="50" height="8" rx="4" fill="#c9d2e6"/>
+<rect x="152" y="232" width="96" height="8" rx="4" fill="#d6ddec"/><rect x="152" y="232" width="64" height="8" rx="4" fill="#1b3a7a"/>
+<circle class="tap" cx="232" cy="212" r="14" fill="none" stroke="#ff5c97" stroke-width="3"/>
+<g transform="translate(232 212) rotate(-38)">
+<rect x="-9" y="0" width="18" height="66" rx="9" fill="#f4cdb0"/>
+<rect x="8" y="38" width="16" height="42" rx="8" fill="#ebbb98"/>
+<rect x="22" y="46" width="15" height="38" rx="7.5" fill="#ebbb98"/>
+<rect x="-24" y="50" width="62" height="64" rx="24" fill="#f4cdb0"/>
+<rect x="-22" y="100" width="58" height="60" rx="10" fill="#e0115f"/>
+</g>
+<g filter="url(#sh)">
+<circle cx="80" cy="92" r="26" fill="#ffffff"/>
+<circle cx="62" cy="222" r="26" fill="#ffffff"/>
+<circle cx="328" cy="88" r="26" fill="#ffffff"/>
+<circle cx="200" cy="34" r="22" fill="#e0115f"/>
+</g>
+<g stroke="#0b1f4b" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M70 84h18v14a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7z"/><path d="M88 88h3a4 4 0 0 1 0 8h-3"/><path d="M74 78q2-4 0-6M82 78q2-4 0-6"/>
+<ellipse cx="56" cy="212" rx="5" ry="7"/><path d="M58 219l10 14"/>
+<path d="M70 210v8M66 210v6a4 4 0 0 0 8 0v-6"/>
+<path d="M314 100l22-22"/><rect x="334" y="72" width="10" height="8" rx="2" transform="rotate(-45 339 76)"/>
+</g>
+<path d="M200 22l3.5 8.5L212 34l-8.5 3.5L200 46l-3.5-8.5L188 34l8.5-3.5z" fill="#ffffff"/>
+</svg>
+</div>
+</section>
+
+<section class="s" id="purpose">
+<style>
+#purpose .goal{background:var(--acc);color:#fff;border-radius:14px;padding:16px 22px;margin:0 0 16px;max-width:1240px;font-size:18px;line-height:1.5}
+#purpose .goal b{font-weight:800}
+</style>
+<h2>도구를 구상할 때: 목적과 근거</h2>
+<p class="goal"><b>목적</b>은 프로그램이 <b>무엇을 하려는가</b>, <b>의미</b>는 그것이 임상에서 <b>왜 중요한가</b>입니다</p>
+<div class="grid">
+<div class="card"><span class="tag">목적</span><h3>무엇을 하려는가</h3><p style="margin:0 0 6px">프로그램이 하는 일과 달성할 목표</p><ul>
+<li><b>대상</b>: 누구를 위한 도구인가</li>
+<li><b>문제</b>: 어떤 상황의 어떤 어려움을 다루는가</li>
+<li><b>기능</b>: 프로그램이 무엇을 해 주는가</li>
+<li><b>목표</b>: 사용 후 기대하는 변화는 무엇인가 (확인할 수 있는 형태로)</li>
+</ul></div>
+<div class="card"><span class="tag">의미</span><h3>왜 중요한가</h3><p style="margin:0 0 6px">목적을 달성했을 때 임상에서 생기는 가치</p><ul>
+<li><b>치료적 가치</b>: 환자의 작업 수행과 참여에 어떻게 기여하는가</li>
+<li><b>차별성</b>: 기존 방식보다 무엇이 나아지는가 (정확성, 효율, 접근성, 동기)</li>
+<li><b>수혜자</b>: 환자·보호자·치료사에게 각각 어떤 가치가 있는가</li>
+<li><b>지속성</b>: 임상에서 계속 쓰일 수 있는가</li>
+</ul></div>
+<div class="card"><span class="tag">EBP</span><h3>근거에 기반해야 한다</h3><ul>
+<li>도구가 다루는 치료 원리·중재에 근거가 있는지 확인</li>
+<li>평가·점수·판정 기준은 원 매뉴얼과 문헌을 따르기</li>
+<li>근거의 수준과 한계를 알고 효과를 과장하지 않기</li>
+<li>효과를 확인할 수 있는 결과가 기록되도록 설계</li>
+</ul></div>
+</div>
+</section>
+
+<section class="s" id="roles">
+<h2>역할 구성</h2>
+<p class="sub">팀마다 프로그램 하나를 함께 만듭니다</p>
+<div class="grid">
+<div class="card"><span class="tag">기획/임상</span><h3>무엇을, 누구에게</h3><p>대상 환자와 사용 상황을 정의하고 치료 근거를 확인</p></div>
+<div class="card"><span class="tag">개발</span><h3>만들고 확인하기</h3><p>프롬프트 작성, 수정 요청, 테스트, 사용성 점검</p></div>
+<div class="card"><span class="tag">임상 적용</span><h3>써 보고 고치기</h3><p>실제 치료에 적용해 보고, 환자·치료사 피드백을 모아 개발에 반영</p></div>
+<div class="card"><span class="tag">발표/문서</span><h3>정리하고 공유하기</h3><p>설명서, 과정 기록, 발표 준비</p></div>
+</div>
+</section>
+
+<section class="s" id="ui">
+<style>
+#ui .grid{grid-template-columns:minmax(0,1fr);gap:14px}
+#ui .card{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;gap:8px 20px;padding:18px 24px}
+#ui .card h3{margin:0;font-size:20px}
+#ui .card ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px 10px}
+#ui .card li{margin:0;background:light-dark(#eef2fb,#1b2c5c);border-radius:10px;padding:7px 14px;font-size:16px;word-break:keep-all;white-space:nowrap}
+@media(max-width:700px){#ui .card{grid-template-columns:minmax(0,1fr)}#ui .card li{white-space:normal}}
+</style>
+<h2>UI와 기능</h2>
+<p class="sub">보기 쉽고, 누르기 쉽고, 작게 시작해서 키우기</p>
+<div class="grid">
+<div class="card"><h3>환자용 화면</h3><ul>
+<li>큰 글씨, 뚜렷한 대비, 한 화면에 과제 하나</li>
+<li>큰 버튼, 넓은 간격 (손 떨림, 비우세손 고려)</li>
+<li>짧고 쉬운 지시문, 필요하면 음성·그림</li>
+<li>정답·오답을 즉시 알리고, 잘못 눌러도 되돌릴 수 있게</li>
+</ul></div>
+<div class="card"><h3>치료사용 화면</h3><ul>
+<li>자주 쓰는 기능은 첫 화면에</li>
+<li>입력 칸에 예시 값, 잘못 입력하면 무엇이 틀렸는지 안내</li>
+<li>결과는 바로 복사하거나 출력할 수 있게</li>
+</ul></div>
+<div class="card"><h3>기능</h3><ul>
+<li>핵심 기능 3개 이내로 시작</li>
+<li>환자 수준에 맞게 난이도·단계 조절</li>
+<li>수행 시간, 정답률 같은 결과 기록</li>
+</ul></div>
+</div>
+</section>
+
+<section class="s" id="safety">
+<h2>데이터·안전과 테스트</h2>
+<p class="sub">임상에서 쓰려면 꼭 확인할 것</p>
+<div class="grid">
+<div class="card"><h3>데이터·안전</h3><ul>
+<li>실제 환자정보 없이 가상 데이터만 사용</li>
+<li>데이터는 기기 안에서만 처리, 외부 전송 없게</li>
+<li>점수 계산·판정 기준은 원 매뉴얼·문헌과 대조</li>
+</ul></div>
+<div class="card"><h3>테스트</h3><ul>
+<li>빈 입력, 잘못된 값, 연속 클릭 넣어 보기</li>
+<li>실제 환자를 떠올리며 처음부터 끝까지 사용</li>
+<li>PC, 태블릿, 휴대폰에서 각각 열어 보기</li>
+</ul></div>
+</div>
+</section>
+
+<section class="s" id="example">
+<style>
+#example .open{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:99px;background:var(--acc);color:#fff;font-weight:700;text-decoration:none;margin:0 0 18px;align-self:flex-start}
+#example .open:focus-visible{outline:3px solid #fff;outline-offset:2px}
+</style>
+<h2>예시 · 나의 하루 일과표</h2>
+<p class="sub">재택 자립 훈련을 위한 휴대폰 일과 체크 도구</p>
+<a class="open" href="https://claude.ai/artifact/RnTy8qmoq2DSV1jQ8eySMN" target="_blank" rel="noopener">직접 열어 보기 ↗</a>
+<div class="grid">
+<div class="card"><span class="tag">목적</span><h3>스스로 하루 일과 수행하기</h3><ul>
+<li><b>대상</b>: 집에서 자립 생활을 훈련하는 환자</li>
+<li><b>기능</b>: 지금 할 일을 보여주고, 한 일을 본인이 체크</li>
+<li><b>목표</b>: 정해진 일과를 스스로 확인하고 완료</li>
+</ul></div>
+<div class="card"><span class="tag">의미</span><h3>치료실 밖 일상으로 연결</h3><ul>
+<li>훈련이 실제 집 생활 수행으로 이어짐</li>
+<li>보호자가 일과를 설정하고 수행 여부를 확인</li>
+<li>환자가 스스로 챙기는 경험을 쌓음</li>
+</ul></div>
+<div class="card"><span class="tag">UI</span><h3>한 손으로, 한 줄로</h3><ul>
+<li>큰 시계와 ‘지금 할 일’을 맨 위에</li>
+<li>일과별 색·아이콘, 큰 체크 버튼</li>
+<li>진행률 표시, 시간이 지난 일과는 강조</li>
+</ul></div>
+</div>
+</section>
+
+</main>
+
+<style>
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:16px;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(5,12,32,.85))}
+.nav button{min-width:44px;height:44px;border-radius:99px;border:0;background:#ffffff;color:#0b1f4b;font:700 20px/1 system-ui;cursor:pointer}
+.nav button:disabled{opacity:.35;cursor:default}
+.nav button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.dots{display:flex;gap:8px}
+.dots i{width:9px;height:9px;border-radius:50%;background:#ffffff;opacity:.35}
+.dots i.on{opacity:1;background:var(--acc)}
+</style>
+<nav class="nav">
+<button id="prev" aria-label="이전">‹</button>
+<div class="dots" id="dots"></div>
+<button id="next" aria-label="다음">›</button>
+</nav>
+
+<script>
+{
+const KEY='study_ai_tool_ok';
+const PW='1124';
+const unlock=()=>{document.body.classList.remove('locked');upd()};
+const form=document.getElementById('gateForm'),pw=document.getElementById('pw'),err=document.getElementById('err');
+form.addEventListener('submit',e=>{
+e.preventDefault();
+if(pw.value.trim()===PW){try{sessionStorage.setItem(KEY,'1')}catch(_){}unlock()}
+else{err.textContent='비밀번호가 맞지 않습니다';pw.value='';pw.focus()}
+});
+
+const deck=document.getElementById('deck');
+const slides=[...deck.querySelectorAll('.s')];
+const dots=document.getElementById('dots');
+dots.innerHTML=slides.map(()=>'<i></i>').join('');
+const ds=[...dots.children];
+const prev=document.getElementById('prev'),next=document.getElementById('next');
+const cur=()=>Math.round(deck.scrollLeft/Math.max(1,deck.clientWidth));
+const go=i=>{i=Math.max(0,Math.min(slides.length-1,i));slides[i].scrollIntoView({behavior:'smooth',inline:'start',block:'nearest'})};
+function upd(){const i=cur();ds.forEach((d,k)=>d.classList.toggle('on',k===i));prev.disabled=i===0;next.disabled=i===slides.length-1}
+prev.addEventListener('click',()=>go(cur()-1));
+next.addEventListener('click',()=>go(cur()+1));
+document.addEventListener('keydown',e=>{
+if(document.body.classList.contains('locked'))return;
+if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();go(cur()+1)}
+if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(cur()-1)}
+});
+deck.addEventListener('scroll',upd,{passive:true});
+window.addEventListener('resize',upd);
+let ok=false;try{ok=sessionStorage.getItem(KEY)==='1'}catch(_){}
+if(ok)unlock();
+}
+</script>
+</body>
+</html>
