@@ -160,6 +160,23 @@ body.locked .gate{display:grid}
 <div class="card"><span class="tag">임상 적용</span><h3>써 보고 고치기</h3><p>실제 치료에 적용해 보고, 환자·치료사 피드백을 모아 개발에 반영</p></div>
 <div class="card"><span class="tag">발표/문서</span><h3>정리하고 공유하기</h3><p>설명서, 과정 기록, 발표 준비</p></div>
 </div>
+<style>
+.teams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:stretch;max-width:1240px;width:100%;margin-top:18px}
+.team{background:var(--panel);border-radius:14px;padding:18px 22px;border-top:5px solid var(--acc)}
+.team.t2{border-top-color:#4f7bd9}
+.team .tn{font:800 22px/1.2 "Noto Sans KR",sans-serif;margin:0 0 6px}
+.team .topic{margin:0 0 8px;font-weight:700;color:var(--ink)}
+.team .mix{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.team .mix span{background:light-dark(#fdeef4,#2a1630);color:var(--acc);border-radius:99px;padding:3px 12px;font-size:14px;font-weight:700}
+.team p{margin:0;color:var(--soft);font-size:15px}
+.vs{align-self:center;color:#fff;font:800 22px/1 "Noto Sans KR",sans-serif;opacity:.8}
+@media(max-width:700px){.teams{grid-template-columns:minmax(0,1fr)}.vs{justify-self:center}}
+</style>
+<div class="teams">
+<div class="team"><p class="tn">Team 1</p><p class="topic">작업 전반을 다루는 프로그램</p><div class="mix"><span>작업 프로파일</span><span>ADOC</span><span>KACS</span></div><p>환자의 작업 이력·참여 수준을 파악하고, 의미 있는 작업을 골라 목표로 연결</p></div>
+<div class="vs">VS</div>
+<div class="team t2"><p class="tn">Team 2</p><p class="topic">주제 선정 중</p><p>팀 논의 후 확정</p></div>
+</div>
 </section>
 
 <section class="s" id="ui">
