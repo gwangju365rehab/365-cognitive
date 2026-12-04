@@ -173,7 +173,20 @@ body.locked .gate{display:grid}
 @media(max-width:700px){.teams{grid-template-columns:minmax(0,1fr)}.vs{justify-self:center}}
 </style>
 <div class="teams">
-<div class="team"><p class="tn">Team 1</p><p class="topic">작업 전반을 다루는 프로그램</p><div class="mix"><span>작업 프로파일</span><span>ADOC</span><span>KACS</span></div><p>환자의 작업 이력·참여 수준을 파악하고, 의미 있는 작업을 골라 목표로 연결</p></div>
+<style>
+.flow{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;counter-reset:f}
+.flow li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:baseline;font-size:15px;color:var(--soft);counter-increment:f}
+.flow li::before{content:counter(f);grid-row:span 2;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center}
+.flow b{color:var(--ink)}
+.flow li.end::before{content:"✓"}
+</style>
+<div class="team"><p class="tn">Team 1</p><p class="topic">작업 프로파일 기반 작업 도출 프로그램</p>
+<ol class="flow">
+<li><b>작업 프로파일</b><span>작업력, 일과, 가치·관심, 환경 파악</span></li>
+<li><b>KACS</b><span>발병 전과 비교해 줄거나 멈춘 활동 확인</span></li>
+<li><b>ADOC</b><span>그림 카드로 중요한 작업 선택, 만족도·우선순위 표시</span></li>
+<li class="end"><b>목표 작업 도출</b><span>환자와 함께 치료 목표로 연결</span></li>
+</ol></div>
 <div class="vs">VS</div>
 <div class="team t2"><p class="tn">Team 2</p><p class="topic">주제 선정 중</p><p>팀 논의 후 확정</p></div>
 </div>
